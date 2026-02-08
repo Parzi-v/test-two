@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Supabase Students</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0f1220;
+      font-family: Arial, sans-serif;
+      color: #fff;
+    }
+
+    .card {
+      background: #151a2e;
+      padding: 30px;
+      border-radius: 16px;
+      width: 90%;
+      max-width: 420px;
+      box-shadow: 0 0 25px rgba(0, 255, 255, 0.2);
+      text-align: center;
+    }
+
+    h2 {
+      margin-bottom: 20px;
+      color: #00ffff;
+      text-shadow: 0 0 8px #00ffff;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      margin: 10px 0;
+      font-size: 1.1rem;
+      border-radius: 10px;
+      border: none;
+      outline: none;
+      background: #0b0f1f;
+      color: #00ffff;
+      box-shadow: inset 0 0 8px rgba(0, 255, 255, 0.3);
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      margin: 10px 0;
+      font-size: 1.1rem;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      background: #00ffcc;
+      color: #001;
+      font-weight: bold;
+      box-shadow: 0 0 12px rgba(0, 255, 204, 0.8);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    button:hover {
+      transform: scale(1.03);
+      box-shadow: 0 0 20px rgba(0, 255, 204, 1);
+    }
+
+    #log {
+      margin-top: 15px;
+      background: #0b0f1f;
+      padding: 12px;
+      border-radius: 10px;
+      min-height: 120px;
+      max-height: 200px;
+      overflow-y: auto;
+      font-size: 0.95rem;
+      text-align: left;
+      white-space: pre-wrap;
+      box-shadow: inset 0 0 8px rgba(0, 255, 255, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Supabase Students</h2>
+
+    <input id="sid" placeholder="Student ID" />
+    <input id="sname" placeholder="Student Name" />
+
+    <button onclick="saveStudent()">Save to Supabase</button>
+    <button onclick="exportCSV()">Export CSV</button>
+    <button onclick="testSupabase()">Test Connection</button>
+
+    <div id="log"></div>
+  </div>
+
+  <script>
+    // 🔴 YOUR SUPABASE CONFIG
+    const SUPABASE_URL = "https://opnkshbtnwlohvcppvgx.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9wbmtzaGJ0bndsb2h2Y3Bwdmd4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA1NDQyMzAsImV4cCI6MjA4NjEyMDIzMH0.x-QTdAasXkit1L7P_6EWQQPGL87BPnRF4YHsTjAdp4s";
+
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const logEl = document.getElementById("log");
+
+    function log(msg) {
+      logEl.textContent += msg + "\n";
+      logEl.scrollTop = logEl.scrollHeight;
+      console.log(msg);
+    }
+
+    async function saveStudent() {
+      const id = document.getElementById("sid").value.trim();
+      const name = document.getElementById("sname").value.trim();
+
+      if (!id || !name) {
+        log("⚠️ Please enter both ID and Name");
+        alert("Please enter both ID and Name");
+        return;
+      }
+
+      log("⏳ Inserting: " + id + ", " + name);
+
+      try {
+        const { data, error } = await supabase
+          .from("students")
+          .insert([{ id: id, name: name }]);
+
+        if (error) {
+          log("❌ Insert error: " + error.message);
+          alert("Insert error: " + error.message);
+        } else {
+          log("✅ Inserted successfully!");
+          alert("Inserted successfully!");
+        }
+      } catch (err) {
+        log("🔥 JS Error: " + err.message);
+        alert("JS Error: " + err.message);
+      }
+    }
+
+    async function exportCSV() {
+      log("⏳ Fetching students...");
+
+      try {
+        const { data, error } = await supabase
+          .from("students")
+          .select("*");
+
+        if (error) {
+          log("❌ Fetch error: " + error.message);
+          alert("Fetch error: " + error.message);
+          return;
+        }
+
+        if (!data || data.length === 0) {
+          log("⚠️ No data to export");
+          alert("No data to export");
+          return;
+        }
+
+        let csv = "id,name\n";
+        data.forEach(row => {
+          csv += `${row.id},${row.name}\n`;
+        });
+
+        const blob = new Blob([csv], { type: "text/csv" });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "students.csv";
+        a.click();
+
+        URL.revokeObjectURL(url);
+
+        log("📄 CSV exported with " + data.length + " rows");
+        alert("CSV exported with " + data.length + " rows");
+      } catch (err) {
+        log("🔥 JS Error: " + err.message);
+        alert("JS Error: " + err.message);
+      }
+    }
+
+    async function testSupabase() {
+      log("⏳ Testing connection...");
+
+      try {
+        const { data, error } = await supabase
+          .from("students")
+          .select("*")
+          .limit(5);
+
+        if (error) {
+          log("❌ Test error: " + error.message);
+          alert("Test error: " + error.message);
+        } else {
+          log("✅ Connection OK. Found " + data.length + " rows.");
+          alert("Connection OK. Found " + data.length + " rows.");
+        }
+      } catch (err) {
+        log("🔥 JS Error: " + err.message);
+        alert("JS Error: " + err.message);
+      }
+    }
+  </script>
+</body>
+</html>
